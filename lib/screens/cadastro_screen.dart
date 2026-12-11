@@ -1,12 +1,19 @@
 import 'package:flutter/material.dart';
 
+import '../models/analise_ia.dart';
 import '../models/ocorrencia.dart';
+import '../services/ia_service.dart';
 import '../services/ocorrencia_service.dart';
+import '../widgets/sugestao_ia_card.dart';
 
 /// Formulário para registrar uma nova ocorrência.
 /// Ao salvar com sucesso, fecha a tela devolvendo "true" para a Home.
 class CadastroScreen extends StatefulWidget {
-  const CadastroScreen({super.key});
+  const CadastroScreen({super.key, this.service, this.iaService});
+
+  /// Permitem trocar os services (usado nos testes). Se nulos, usa os reais.
+  final OcorrenciaService? service;
+  final IaService? iaService;
 
   @override
   State<CadastroScreen> createState() => _CadastroScreenState();
@@ -17,10 +24,21 @@ class _CadastroScreenState extends State<CadastroScreen> {
   final _descricaoController = TextEditingController();
   final _latitudeController = TextEditingController();
   final _longitudeController = TextEditingController();
-  final OcorrenciaService _service = OcorrenciaService();
+
+  late final OcorrenciaService _service = widget.service ?? OcorrenciaService();
+  late final IaService _iaService = widget.iaService ?? IaService();
 
   CategoriaOcorrencia? _categoria;
   bool _salvando = false;
+
+  // Estado da análise por IA
+  bool _analisando = false;
+  AnaliseIA? _analise;
+  String? _descricaoAnalisada; // texto que foi enviado à IA
+  String? _erroIa;
+  bool _sugestaoAplicada = false;
+  Prioridade? _prioridade; // só preenchida quando o usuário aplica a sugestão
+  String? _resumo;
 
   @override
   void dispose() {
@@ -81,7 +99,74 @@ class _CadastroScreenState extends State<CadastroScreen> {
     return double.tryParse((texto ?? '').trim().replaceAll(',', '.'));
   }
 
-  // ---------- Ações ----------
+  // ---------- Inteligência artificial ----------
+
+  /// Se o texto mudou depois da análise, a sugestão ficou desatualizada.
+  void _descricaoMudou(String _) {
+    final desatualizada =
+        _analise != null &&
+        _descricaoController.text.trim() != _descricaoAnalisada;
+
+    setState(() {
+      _erroIa = null;
+      if (desatualizada) _limparSugestao();
+    });
+  }
+
+  /// Zera tudo o que veio da IA. Deve ser chamado dentro de um setState.
+  void _limparSugestao() {
+    _analise = null;
+    _descricaoAnalisada = null;
+    _sugestaoAplicada = false;
+    _prioridade = null;
+    _resumo = null;
+  }
+
+  Future<void> _analisarComIa() async {
+    final texto = _descricaoController.text.trim();
+
+    setState(() {
+      _analisando = true;
+      _erroIa = null;
+      _limparSugestao();
+    });
+
+    try {
+      final resultado = await _iaService.analisar(texto);
+      if (!mounted) return;
+      setState(() {
+        _analise = resultado;
+        _descricaoAnalisada = texto;
+        _analisando = false;
+      });
+    } on IaServiceException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _erroIa = e.mensagem;
+        _analisando = false;
+      });
+    }
+  }
+
+  /// O usuário aceitou: copia a sugestão para o formulário.
+  void _aplicarSugestao() {
+    final analise = _analise;
+    if (analise == null) return;
+
+    setState(() {
+      _categoria = analise.categoriaSugerida;
+      _prioridade = analise.prioridadeSugerida;
+      _resumo = analise.resumo.isEmpty ? null : analise.resumo;
+      _sugestaoAplicada = true;
+    });
+  }
+
+  /// O usuário descartou (ou desfez): nada da IA vai para o registro.
+  void _descartarSugestao() {
+    setState(_limparSugestao);
+  }
+
+  // ---------- Salvamento ----------
 
   Future<bool?> _confirmarCadastro() {
     return showDialog<bool>(
@@ -121,6 +206,8 @@ class _CadastroScreenState extends State<CadastroScreen> {
       latitude: _lerNumero(_latitudeController.text),
       longitude: _lerNumero(_longitudeController.text),
       data: DateTime.now(),
+      prioridade: _prioridade,
+      resumo: _resumo,
     );
 
     // 4. Envia para a API.
@@ -147,8 +234,31 @@ class _CadastroScreenState extends State<CadastroScreen> {
 
   // ---------- Interface ----------
 
+  Widget _construirAvisoErroIa(ColorScheme cores) {
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: cores.errorContainer,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        'A análise automática não está disponível agora. $_erroIa\n'
+        'Você pode escolher a categoria manualmente e registrar normalmente.',
+        style: TextStyle(color: cores.onErrorContainer),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final podeAnalisar =
+        !_salvando &&
+        !_analisando &&
+        _validarDescricao(_descricaoController.text) == null;
+
     return Scaffold(
       appBar: AppBar(title: const Text('Registrar ocorrência')),
       body: SingleChildScrollView(
@@ -164,10 +274,11 @@ class _CadastroScreenState extends State<CadastroScreen> {
                 children: [
                   TextFormField(
                     controller: _descricaoController,
-                    enabled: !_salvando,
+                    enabled: !_salvando && !_analisando,
                     maxLines: 4,
                     maxLength: 500,
                     textCapitalization: TextCapitalization.sentences,
+                    onChanged: _descricaoMudou,
                     decoration: const InputDecoration(
                       labelText: 'Descrição',
                       hintText: 'O que está acontecendo? Onde?',
@@ -175,8 +286,39 @@ class _CadastroScreenState extends State<CadastroScreen> {
                     ),
                     validator: _validarDescricao,
                   ),
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    onPressed: podeAnalisar ? _analisarComIa : null,
+                    icon: _analisando
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.auto_awesome),
+                    label: Text(
+                      _analisando ? 'Analisando...' : 'Analisar com IA',
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Opcional. A IA só sugere: você revisa e decide antes de '
+                    'registrar. Não inclua dados pessoais na descrição.',
+                    style: tema.textTheme.bodySmall,
+                  ),
+                  if (_erroIa != null) _construirAvisoErroIa(tema.colorScheme),
+                  if (_analise != null)
+                    SugestaoIaCard(
+                      analise: _analise!,
+                      aplicada: _sugestaoAplicada,
+                      onAplicar: _aplicarSugestao,
+                      onDescartar: _descartarSugestao,
+                    ),
                   const SizedBox(height: 16),
                   DropdownButtonFormField<CategoriaOcorrencia>(
+                    // A key muda junto com o valor: assim o campo "enxerga"
+                    // quando a categoria é alterada pela sugestão da IA.
+                    key: ValueKey(_categoria),
                     initialValue: _categoria,
                     decoration: const InputDecoration(
                       labelText: 'Categoria',
@@ -196,7 +338,7 @@ class _CadastroScreenState extends State<CadastroScreen> {
                   const SizedBox(height: 24),
                   Text(
                     'Localização (opcional)',
-                    style: Theme.of(context).textTheme.titleSmall,
+                    style: tema.textTheme.titleSmall,
                   ),
                   const SizedBox(height: 4),
                   const Text('Se souber, informe as coordenadas do local.'),

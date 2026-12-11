@@ -18,6 +18,8 @@ class DetalhesScreen extends StatelessWidget {
     final localizacao = ocorrencia.temLocalizacao
         ? 'Latitude ${ocorrencia.latitude}, longitude ${ocorrencia.longitude}'
         : 'Localização não informada.';
+    final resumo = ocorrencia.resumo;
+    final prioridade = ocorrencia.prioridade;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Detalhes da ocorrência')),
@@ -51,6 +53,16 @@ class DetalhesScreen extends StatelessWidget {
                     style: tema.textTheme.bodyLarge,
                   ),
                 ),
+                if (resumo != null && resumo.isNotEmpty)
+                  _Secao(
+                    titulo: 'Resumo (sugerido pela IA e confirmado por quem registrou)',
+                    child: Text(resumo),
+                  ),
+                if (prioridade != null)
+                  _Secao(
+                    titulo: 'Prioridade (sugerida pela IA e confirmada por quem registrou)',
+                    child: Text(prioridade.rotulo),
+                  ),
                 _Secao(titulo: 'Registrada em', child: Text(data)),
                 _Secao(titulo: 'Localização', child: Text(localizacao)),
                 const Divider(),

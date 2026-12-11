@@ -9,14 +9,17 @@ import 'detalhes_screen.dart';
 
 /// Tela inicial: lista as ocorrências, com busca e filtros.
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({super.key, this.service});
+
+  /// Permite trocar o service (usado nos testes). Se nulo, usa o real.
+  final OcorrenciaService? service;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  final OcorrenciaService _service = OcorrenciaService();
+  late final OcorrenciaService _service = widget.service ?? OcorrenciaService();
 
   // Estado dos dados
   List<Ocorrencia> _ocorrencias = [];
@@ -83,7 +86,7 @@ class _HomeScreenState extends State<HomeScreen> {
     // A tela de cadastro devolve "true" quando uma ocorrência foi salva.
     final cadastrou = await Navigator.push<bool>(
       context,
-      MaterialPageRoute(builder: (_) => const CadastroScreen()),
+      MaterialPageRoute(builder: (_) => CadastroScreen(service: _service)),
     );
 
     if (cadastrou == true && mounted) {
