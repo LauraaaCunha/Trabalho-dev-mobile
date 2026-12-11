@@ -1,230 +1,371 @@
 # Alerta Bairro
 
-**Alerta Bairro** é uma aplicação web desenvolvida com Flutter para apoiar o monitoramento comunitário de riscos e ocorrências nos bairros. A proposta é permitir que moradores registrem situações observadas no seu entorno e consultem informações compartilhadas pela comunidade, contribuindo para a circulação de informações em situações de risco.
+**Alerta Bairro** é uma aplicação web desenvolvida com Flutter e Dart para o monitoramento colaborativo de riscos e ocorrências nos bairros. A aplicação permite que moradores registrem situações observadas em sua região e consultem informações compartilhadas pela comunidade, contribuindo para a circulação de informações em situações de risco, especialmente durante eventos climáticos.
 
-> **Atenção:** as informações exibidas são registros colaborativos e não representam comunicados oficiais. O Alerta Bairro não substitui a Defesa Civil, os Bombeiros ou outros serviços de emergência. Em uma situação de emergência, procure os canais oficiais de atendimento.
+> **Aviso importante:** as informações apresentadas são registros colaborativos, enviados por usuários, e não representam comunicados oficiais. O Alerta Bairro não substitui os serviços da Defesa Civil, dos Bombeiros ou de outros órgãos responsáveis. Em situações de emergência, procure os canais oficiais de atendimento.
 
-## Objetivo
+## 1. Problema, público-alvo e objetivo
 
-Em eventos climáticos, como chuvas intensas e temporais, problemas como alagamentos, deslizamentos, árvores caídas e vias bloqueadas podem afetar a circulação e a segurança da população. O Alerta Bairro busca reunir relatos sobre essas ocorrências em um ambiente de consulta simples, facilitando o compartilhamento de informações entre pessoas de uma mesma comunidade.
+Eventos climáticos extremos, como chuvas intensas e temporais, podem provocar alagamentos, deslizamentos, queda de árvores e bloqueios de vias. Essas ocorrências podem comprometer a mobilidade e a segurança da população, especialmente quando as informações sobre as condições de determinadas regiões não circulam rapidamente entre os moradores.
 
-O público-alvo são moradores e pessoas que circulam pelas regiões atendidas pelo sistema.
+O Alerta Bairro foi desenvolvido para oferecer um espaço de compartilhamento e consulta de ocorrências locais, permitindo que pessoas registrem situações identificadas em seu entorno e acompanhem informações disponibilizadas por outros usuários.
 
-## Funcionalidades
+**Público-alvo:** moradores e pessoas que circulam pelas regiões atendidas pelo sistema.
 
-- **Visualização de ocorrências:** lista registros cadastrados, organizados dos mais recentes para os mais antigos.
-- **Resumo dos registros:** apresenta a quantidade total de ocorrências e a quantidade que ainda não foi marcada como resolvida.
-- **Busca e filtros:** permite pesquisar por texto e filtrar os registros por categoria e situação.
-- **Cadastro de ocorrência:** permite informar uma descrição, selecionar uma categoria e, opcionalmente, preencher latitude e longitude.
-- **Validação dos dados:** verifica campos obrigatórios e a faixa válida das coordenadas informadas.
-- **Detalhamento:** apresenta a descrição, categoria, situação, data e localização de cada ocorrência, além de informações sugeridas pela IA quando existentes.
-- **Edição:** permite atualizar os dados e a situação de uma ocorrência já cadastrada.
-- **Análise textual por IA:** recebe uma descrição e solicita sugestões de categoria, prioridade e resumo. A pessoa usuária pode revisar, aplicar ou descartar a sugestão.
-- **Tratamento de falhas:** apresenta mensagens para situações como ausência de conexão, demora na resposta do servidor e falhas na API.
+**Objetivo:** facilitar o registro, a consulta e o acompanhamento colaborativo de ocorrências nos bairros, utilizando recursos de localização e inteligência artificial para auxiliar no preenchimento e na organização das informações.
 
-A localização é opcional. Na versão atual do código, latitude e longitude podem ser informadas nos campos do formulário/ o user também pode informar a sua localização em tempo real; o preenchimento automático pela localização do dispositivo não está implementado.
+## 2. Integrante
 
-## Capturas de tela
+- **Laura Oliveira da Cunha** — desenvolvimento individual.
 
-### Tela inicial
+## 3. Funcionalidades implementadas
 
-![Tela inicial do Alerta Bairro]
-<img width="1907" height="896" alt="image" src="https://github.com/user-attachments/assets/44079d21-d32c-4618-bb96-aa7f57a16bdf" />
+A aplicação possui as seguintes funcionalidades:
 
-### Cadastro de ocorrência
-<img width="1910" height="901" alt="image" src="https://github.com/user-attachments/assets/4cbed889-c130-4b91-b0d8-1023213a4280" />
+- **Listagem de ocorrências:** consulta os registros armazenados no Supabase, apresentando os mais recentes primeiro.
+- **Painel de resumo:** apresenta a quantidade total de ocorrências e a quantidade de registros ainda não resolvidos.
+- **Pesquisa textual:** permite localizar ocorrências por palavras presentes na descrição ou na categoria.
+- **Filtros:** permite filtrar os registros por categoria e situação.
+- **Cadastro de ocorrências:** possibilita informar uma descrição e selecionar uma categoria, com localização geográfica opcional.
+- **Geolocalização automática:** permite obter a localização atual do dispositivo e preencher automaticamente os campos de latitude e longitude.
+- **Validação de dados:** verifica os campos obrigatórios, o tamanho mínimo da descrição e a validade das coordenadas.
+- **Detalhamento:** apresenta as informações completas da ocorrência selecionada.
+- **Edição:** permite atualizar a descrição, a categoria, a localização e a situação de registros existentes.
+- **Análise textual por inteligência artificial:** oferece sugestões de categoria, prioridade e resumo com base na descrição informada.
+- **Confirmação de operações:** solicita confirmação antes de cadastrar ou atualizar uma ocorrência.
+- **Tratamento de erros:** apresenta mensagens para falhas de conexão, demora na resposta do servidor, problemas de permissão e indisponibilidade dos serviços.
 
-### Sugestão de análise por IA
-<img width="627" height="617" alt="image" src="https://github.com/user-attachments/assets/390b5cc1-7148-4141-803b-d0d9c3c073e1" />
+## 4. Tecnologias e pacotes utilizados
 
-### Detalhes da ocorrência
-<img width="1906" height="902" alt="image" src="https://github.com/user-attachments/assets/1be7b159-76cb-472b-95c5-66e609916335" />
+| Tecnologia ou pacote | Finalidade |
+|---|---|
+| Flutter | Desenvolvimento da interface e estrutura da aplicação. |
+| Dart | Linguagem de programação utilizada. |
+| Flutter Web | Execução da aplicação em navegadores. |
+| Supabase | Backend e armazenamento dos registros. |
+| PostgreSQL | Banco de dados utilizado pelo Supabase. |
+| Supabase REST API | Comunicação entre o aplicativo e o banco de dados. |
+| Supabase Edge Functions | Disponibilização do serviço de análise textual por IA. |
+| `http` | Realização das requisições HTTP. |
+| `intl` | Formatação de datas e horários. |
+| `geolocator` | Obtenção da localização atual do dispositivo. |
+| `flutter_test` | Desenvolvimento dos testes automatizados. |
+| `flutter_lints` | Apoio à padronização e análise estática do código. |
 
-## Tecnologias utilizadas
+## 5. Organização do projeto
 
-- **[Flutter](https://flutter.dev/):** framework utilizado no desenvolvimento da interface.
-- **[Dart](https://dart.dev/):** linguagem de programação da aplicação.
-- **[Flutter Web](https://docs.flutter.dev/platform-integration/web):** plataforma de execução no navegador.
-- **[Supabase](https://supabase.com/):** backend utilizado para persistência dos registros em PostgreSQL e disponibilização da API REST.
-- **Supabase Edge Functions:** endpoint utilizado pelo aplicativo para solicitar a análise textual por IA.
-- **`http`:** biblioteca utilizada nas requisições HTTP.
-- **`intl`:** biblioteca utilizada para formatação de datas.
-
-## Organização do projeto
+O código foi organizado em diretórios para separar os modelos, as telas, os serviços de acesso a dados e os componentes visuais reutilizáveis.
 
 ```text
-lib/
-├── main.dart
-├── models/
-│   ├── analise_ia.dart
-│   └── ocorrencia.dart
-├── screens/
-│   ├── cadastro_screen.dart
-│   ├── detalhes_screen.dart
-│   └── home_screen.dart
-├── services/
-│   ├── api_config.dart
-│   ├── ia_service.dart
-│   └── ocorrencia_service.dart
-└── widgets/
-    ├── categoria_avatar.dart
-    ├── filtro_ocorrencias.dart
-    ├── ocorrencia_card.dart
-    ├── status_chip.dart
-    └── sugestao_ia_card.dart
-
-docs/
-├── banco.sql
-├── fluxo-telas.png
-└── screenshots/       # Capturas de tela da aplicação
-
-test/
-├── models/
-├── screens/
-└── services/
+Trabalho-dev-mobile/
+│
+├── docs/
+│   └── banco.sql
+│
+├── lib/
+│   ├── main.dart
+│   │
+│   ├── models/
+│   │   ├── analise_ia.dart
+│   │   └── ocorrencia.dart
+│   │
+│   ├── screens/
+│   │   ├── cadastro_screen.dart
+│   │   ├── detalhes_screen.dart
+│   │   └── home_screen.dart
+│   │
+│   ├── services/
+│   │   ├── api_config.dart
+│   │   ├── ia_service.dart
+│   │   └── ocorrencia_service.dart
+│   │
+│   └── widgets/
+│       ├── categoria_avatar.dart
+│       ├── filtro_ocorrencias.dart
+│       ├── ocorrencia_card.dart
+│       ├── status_chip.dart
+│       └── sugestao_ia_card.dart
+│
+├── test/
+│   ├── models/
+│   │   └── ocorrencia_test.dart
+│   │
+│   ├── screens/
+│   │   ├── cadastro_ia_test.dart
+│   │   ├── cadastro_screen_test.dart
+│   │   └── home_screen_test.dart
+│   │
+│   └── services/
+│       ├── ia_service_test.dart
+│       └── ocorrencia_service_test.dart
+│
+├── web/
+├── .gitignore
+├── analysis_options.yaml
+├── pubspec.yaml
+├── pubspec.lock
+└── README.md
 ```
 
-A aplicação separa os modelos de dados, as telas, os serviços de comunicação com o backend e os componentes visuais reutilizáveis. Essa organização busca facilitar a manutenção e a evolução do projeto.
+Os principais componentes reutilizáveis são:
 
-## Configuração do ambiente
+- `CategoriaAvatar`: apresenta um ícone correspondente à categoria da ocorrência.
+- `FiltroOcorrencias`: reúne os campos de pesquisa e filtragem.
+- `OcorrenciaCard`: apresenta os registros na listagem.
+- `StatusChip`: identifica visualmente a situação da ocorrência.
+- `SugestaoIACard`: apresenta as sugestões produzidas pelo serviço de inteligência artificial.
+
+A separação dos serviços permite manter as operações de comunicação com os sistemas externos independentes dos componentes visuais.
+
+## 6. Telas da aplicação
+
+### 6.1 Tela inicial
+
+Apresenta o resumo das ocorrências, a listagem dos registros e os recursos de pesquisa e filtragem. Também permite acessar o cadastro de uma nova ocorrência.
+
+<img width="1912" height="907" alt="image" src="https://github.com/user-attachments/assets/2ee109e0-a276-4478-aead-65a5f2195dcf" />
+
+### 6.2 Cadastro de ocorrência
+
+Permite registrar uma nova ocorrência, informando descrição, categoria e localização. A localização pode ser preenchida manualmente ou obtida automaticamente por meio do recurso de geolocalização.
+
+<img width="1912" height="912" alt="image" src="https://github.com/user-attachments/assets/4bbc94f7-1599-47bb-8ee5-cf7bb66b4b64" />
+
+### 6.3 Sugestão de análise por inteligência artificial
+
+Apresenta as sugestões de classificação, prioridade e resumo geradas a partir da descrição informada. O usuário pode revisar o resultado antes de aplicá-lo ao cadastro.
+
+<img width="791" height="792" alt="image" src="https://github.com/user-attachments/assets/b4725ea6-813a-45cd-b447-54ed7bc4448d" />
+
+### 6.4 Detalhes da ocorrência
+
+Apresenta a descrição, categoria, situação, data, localização e eventuais informações sugeridas pela inteligência artificial. Também permite acessar a edição do registro.
+
+<img width="797" height="686" alt="image" src="https://github.com/user-attachments/assets/b6799b21-7c66-4668-9ff0-26b03bfe08ce" />
+
+## 7. Plataforma e configuração do ambiente
+
+**Plataforma de execução:** Flutter Web.
+
+**Navegador utilizado para execução:** Google Chrome.
+
+**Versão do Flutter:** Flutter 3.47.4 
+
+**Restrição de versão do Dart:** `^3.13.3`, conforme declarado no `pubspec.yaml`.
 
 ### Pré-requisitos
 
-- Flutter instalado e configurado no ambiente de desenvolvimento.
-- Navegador Google Chrome (para executar a versão web localmente).
-- Conta e projeto no Supabase.
+- Flutter SDK instalado e configurado.
+- Dart SDK compatível com a restrição declarada no projeto.
+- Google Chrome.
+- Acesso à internet.
+- Projeto configurado no Supabase.
 
-O projeto declara a restrição de Dart SDK `^3.13.3` no `pubspec.yaml`. Para conferir as versões instaladas, utilize:
-
-```bash
-flutter --version
-```
-
-### Como executar localmente
+### Como executar a aplicação
 
 1. Clone o repositório:
 
-   ```bash
-   git clone <URL_DO_REPOSITORIO>
-   ```
+```bash
+git clone https://github.com/LauraaaCunha/Trabalho-dev-mobile.git
+```
 
-2. Acesse a pasta do projeto:
+2. Entre no diretório do projeto:
 
-   ```bash
-   cd alerta_bairro
-   ```
+```bash
+cd Trabalho-dev-mobile
+```
 
 3. Instale as dependências:
 
-   ```bash
-   flutter pub get
-   ```
+```bash
+flutter pub get
+```
 
-4. Configure a conexão com o Supabase conforme a próxima seção.
+4. Confira a configuração do Supabase no arquivo `lib/services/api_config.dart`.
 
 5. Execute a aplicação no Chrome:
 
-   ```bash
-   flutter run -d chrome
-   ```
+```bash
+flutter run -d chrome
+```
 
-Para gerar os arquivos da versão web:
+Para gerar a versão de produção da aplicação web:
 
 ```bash
 flutter build web
 ```
 
-## Configuração do Supabase
+## 8. Acesso a dados: integração com API REST
 
-A aplicação utiliza o projeto Supabase configurado em `lib/services/api_config.dart`. Para conectar a aplicação a outro projeto, atualize nesse arquivo:
+O projeto utiliza a **Alternativa B do enunciado: consumo de API REST**.
 
-- `supabaseUrl`: URL do projeto Supabase;
-- `chavePublica`: chave publicável (*publishable key*) do projeto.
+O Supabase é utilizado como backend, disponibilizando uma API REST que permite a comunicação com um banco de dados PostgreSQL.
 
-O aplicativo utiliza a chave publicável nas requisições do cliente. **Não inclua uma chave `service_role`, credenciais privadas ou segredos de serviços de IA no código Flutter ou no repositório.** Segredos necessários à função de IA devem ser configurados no ambiente do backend.
+Os registros são armazenados remotamente, não dependendo de persistência local no dispositivo.
 
-### Criar a tabela
+### Operações implementadas
 
-1. Abra o projeto no painel do Supabase.
-2. Acesse o **SQL Editor**.
-3. Execute o conteúdo do arquivo [`docs/banco.sql`](docs/banco.sql).
+| Método HTTP | Operação | Descrição |
+|---|---|---|
+| GET | Listagem | Consulta as ocorrências cadastradas e recupera os registros mais recentes primeiro. |
+| POST | Cadastro | Envia uma nova ocorrência para armazenamento no banco de dados. |
+| PATCH | Edição | Atualiza os dados de uma ocorrência já cadastrada. |
+| POST | Análise por IA | Envia uma descrição à função de análise textual disponibilizada no Supabase. |
 
-O script cria a tabela `public.ocorrencias`, habilita Row Level Security (RLS) e configura as políticas utilizadas na demonstração.
+As operações de consulta, cadastro e edição são realizadas pelo serviço `OcorrenciaService`, localizado em `lib/services/ocorrencia_service.dart`.
 
-A tabela contém os seguintes campos:
+Os dados recebidos da API são convertidos em objetos Dart por meio dos modelos definidos no diretório `lib/models/`.
+
+### Modelo de dados
+
+A tabela principal utilizada é `public.ocorrencias`.
 
 | Campo | Descrição |
 |---|---|
-| `id` | Identificador do registro, gerado pelo banco. |
+| `id` | Identificador do registro. |
 | `descricao` | Descrição textual da ocorrência. |
-| `categoria` | Categoria selecionada para a ocorrência. |
-| `latitude` e `longitude` | Coordenadas geográficas opcionais. |
+| `categoria` | Categoria selecionada. |
+| `latitude` | Latitude da localização, quando informada. |
+| `longitude` | Longitude da localização, quando informada. |
 | `data` | Data e horário do registro. |
 | `status` | Situação atual da ocorrência. |
 | `prioridade` | Prioridade sugerida pela IA, quando aplicada. |
 | `resumo` | Resumo sugerido pela IA, quando aplicado. |
 
-### Operações da API
+### Configuração do banco de dados
 
-| Operação | Método HTTP | Finalidade |
-|---|---|---|
-| Consulta | `GET` | Lista as ocorrências cadastradas. |
-| Cadastro | `POST` | Insere uma nova ocorrência. |
-| Edição | `PATCH` | Atualiza os dados da ocorrência selecionada. |
-| Análise por IA | `POST` | Envia a descrição para a Edge Function `analisar-ocorrencia`. |
+Para configurar o banco de dados:
 
-## Integração com inteligência artificial
+1. Acesse o painel do projeto no Supabase.
+2. Abra o **SQL Editor**.
+3. Execute o conteúdo do arquivo [`docs/banco.sql`](docs/banco.sql).
 
-No formulário de cadastro, a pessoa usuária pode solicitar uma análise da descrição informada. O aplicativo envia o texto para a função `analisar-ocorrencia`, disponibilizada pelo Supabase, por meio do endpoint:
+O script cria a tabela `public.ocorrencias`, habilita o Row Level Security (RLS) e configura as permissões necessárias para a demonstração.
+
+**Observação sobre as permissões:** a configuração disponibilizada no repositório permite que visitantes anônimos consultem, cadastrem e editem ocorrências. Essas permissões foram adotadas para facilitar a demonstração acadêmica, mas não são adequadas para um sistema de produção.
+
+## 9. Configuração de credenciais e conexão com o Supabase
+
+As informações de conexão com o Supabase estão centralizadas em:
 
 ```text
-/functions/v1/analisar-ocorrencia
+lib/services/api_config.dart
 ```
 
-A requisição envia um objeto JSON com a propriedade `descricao`. A resposta esperada pelo aplicativo contém os campos:
+O arquivo contém:
 
-- `categoriaSugerida`;
-- `prioridadeSugerida`;
-- `resumo`;
-- `justificativa`.
+- `supabaseUrl`: endereço do projeto Supabase.
+- `chavePublica`: chave publicável utilizada nas requisições do aplicativo.
 
-A análise é apresentada como **sugestão**, não como classificação definitiva. A pessoa usuária decide se deseja aplicar ou descartar o resultado.
+Para utilizar outro projeto Supabase, atualize essas informações com os valores correspondentes ao novo projeto.
 
-**Importante:** este repositório contém o código Flutter responsável por chamar e interpretar a resposta da função, mas não inclui a implementação da Edge Function. Para reproduzir integralmente a funcionalidade de IA em outra instalação, é necessário publicar a função `analisar-ocorrencia` no Supabase e configurar no backend o provedor/modelo de IA e os respectivos segredos. Nenhuma chave privada deve ser armazenada no aplicativo cliente.
+A chave publicável é destinada ao uso em aplicações cliente. Ela não deve ser confundida com credenciais administrativas.
 
-## Testes e análise estática
+**Nunca inclua no código Flutter ou no repositório:**
 
-Os testes automatizados estão organizados nas pastas `test/models`, `test/screens` e `test/services`. Para executá-los:
+- Chaves `service_role`;
+- Chaves secretas de provedores de inteligência artificial;
+- Senhas administrativas;
+- Tokens privados de acesso.
+
+O projeto não possui autenticação de usuários. Portanto, não existem credenciais de demonstração ou usuários de teste para login.
+
+## 10. Recurso adicional: geolocalização e inteligência artificial
+
+Além dos recursos fundamentais solicitados no enunciado, o projeto implementa funcionalidades adicionais pesquisadas e integradas à proposta.
+
+### 10.1 Geolocalização
+
+**Tecnologia utilizada:** pacote `geolocator`.
+
+A funcionalidade permite que o usuário obtenha sua posição geográfica atual por meio do dispositivo ou navegador, preenchendo automaticamente os campos de latitude e longitude do formulário.
+
+O funcionamento envolve:
+
+1. Verificação da disponibilidade do serviço de localização.
+2. Verificação e solicitação da permissão de acesso à localização.
+3. Obtenção das coordenadas atuais.
+4. Preenchimento automático dos campos correspondentes.
+5. Apresentação de mensagens de sucesso ou erro.
+
+A localização permanece opcional, sendo possível informar as coordenadas manualmente.
+
+Referência: [Geolocator – documentação do pacote](https://pub.dev/packages/geolocator).
+
+### 10.2 Análise textual por inteligência artificial
+
+**Tecnologias utilizadas:** Supabase Edge Functions e serviço externo de inteligência artificial configurado no backend.
+
+A funcionalidade permite enviar a descrição de uma ocorrência para análise textual. A partir do conteúdo informado, o serviço retorna sugestões de:
+
+- Categoria da ocorrência;
+- Nível de prioridade;
+- Resumo do relato;
+- Justificativa da análise.
+
+O fluxo de utilização é:
+
+1. O usuário informa a descrição da ocorrência.
+2. Solicita a análise por inteligência artificial.
+3. O aplicativo envia o texto para a função `analisar-ocorrencia`, disponibilizada no Supabase.
+4. O serviço retorna as sugestões em formato JSON.
+5. O aplicativo converte a resposta em um objeto `AnaliseIA`.
+6. O usuário pode revisar, aplicar ou descartar as sugestões.
+
+A IA atua como ferramenta de apoio ao preenchimento. A classificação não é considerada definitiva, e a decisão de aplicar as sugestões permanece com o usuário.
+
+Referência: [Supabase Edge Functions – documentação oficial](https://supabase.com/docs/guides/functions).
+
+## 11. Testes e análise estática
+
+O projeto possui testes automatizados organizados por responsabilidade:
+
+- `test/models`: testes relacionados aos modelos de dados.
+- `test/screens`: testes relacionados às telas e funcionalidades da interface.
+- `test/services`: testes dos serviços de comunicação com as APIs.
+
+Para executar os testes:
 
 ```bash
 flutter test
 ```
 
-Para executar a análise estática do código:
+Para realizar a análise estática:
 
 ```bash
 flutter analyze
 ```
 
-## Segurança, limitações e uso responsável
+## 12. Limitações conhecidas e cuidados de utilização
 
-- Os registros são colaborativos e não passam por verificação oficial. A aplicação não deve ser utilizada como fonte única para decisões de segurança ou emergência.
-- As políticas SQL incluídas em `docs/banco.sql` são permissivas para fins de demonstração acadêmica: visitantes anônimos podem consultar, cadastrar e editar ocorrências. Portanto, qualquer pessoa com acesso ao aplicativo pode alterar os registros.
-- Essas permissões **não são adequadas para produção**. Uma versão de produção deve implementar autenticação, autorização por usuário, validação adicional dos dados e medidas contra alterações indevidas.
-- A análise por IA pode produzir classificações ou resumos incorretos. O resultado deve ser revisado por uma pessoa antes de ser aplicado.
-- A aplicação depende da disponibilidade da API Supabase e, para a análise automática, da Edge Function e do serviço de IA configurado no backend.
+- As ocorrências são registros colaborativos e não possuem verificação oficial.
+- A aplicação não substitui os canais de comunicação dos órgãos responsáveis por emergências.
+- O projeto não possui autenticação de usuários.
+- As permissões configuradas no SQL são abertas para fins de demonstração acadêmica e permitem alterações anônimas nos registros.
+- A aplicação não implementa exclusão de ocorrências.
+- A análise realizada pela inteligência artificial pode apresentar classificações ou resumos incorretos. Por esse motivo, seus resultados devem ser revisados pelo usuário.
+- O funcionamento da consulta, do cadastro e da edição depende da disponibilidade da API Supabase.
+- A funcionalidade de análise por IA depende da disponibilidade e da configuração da Edge Function e do serviço externo utilizado.
+- A geolocalização depende da disponibilidade do serviço e da concessão de permissão pelo dispositivo ou navegador.
 
-## Integrantes
+## 13. Fluxo de telas
 
-- **Nome:** Laura Oliveira da Cunha.
+O diagrama abaixo apresenta as principais telas da aplicação e os caminhos de navegação entre elas.
 
-## Demonstração em vídeo
+**Arquivo:** `docs/fluxo-telas.png`
 
-<!-- Substitua pelo link do vídeo de demonstração, quando estiver disponível. -->
-**Vídeo:** [Adicionar link da demonstração]
-
-## Fluxo de telas
-
-O diagrama abaixo apresenta a organização e a navegação entre as principais telas da aplicação.
+<!-- Inserir o diagrama após sua criação. -->
 
 ![Fluxo de telas do Alerta Bairro](docs/fluxo-telas.png)
+
+## 14. Demonstração em vídeo
+
+O vídeo de demonstração apresenta o funcionamento da aplicação, incluindo a navegação entre telas, o cadastro e a edição de ocorrências, a integração com a API, a validação de dados, a geolocalização e o recurso adicional de inteligência artificial.
+
+**Vídeo:** [INSERIR LINK DO VÍDEO NO YOUTUBE – NÃO LISTADO]
+
+
+
+O código-fonte completo, os arquivos de configuração, os modelos, os serviços, as telas, os componentes reutilizáveis e os testes estão disponíveis no GitHub:
+
+[https://github.com/LauraaaCunha/Trabalho-dev-mobile](https://github.com/LauraaaCunha/Trabalho-dev-mobile)
