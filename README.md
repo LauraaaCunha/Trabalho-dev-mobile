@@ -216,8 +216,7 @@ flutter analyze
 
 ## Integrantes
 
-- **Nome:** preencher com o nome do(a) integrante.
-- **Instituição/curso:** preencher, se solicitado na entrega.
+- **Nome:** Laura Oliveira da Cunha.
 
 ## Demonstração em vídeo
 
