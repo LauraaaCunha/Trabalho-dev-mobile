@@ -46,3 +46,19 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Variáveis de ambiente e informações locais
+.env
+.env.*
+!.env.example
+
+# Configurações locais do Android
+/android/local.properties
+/android/.gradle/
+/android/app/.cxx/
+/android/app/.externalNativeBuild/
+
+# Arquivos gerados do iOS
+/ios/Flutter/Generated.xcconfig
+/ios/Flutter/flutter_export_environment.sh
+/ios/Flutter/ephemeral/

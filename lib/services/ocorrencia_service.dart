@@ -16,7 +16,7 @@ class OcorrenciaServiceException implements Exception {
   String toString() => mensagem;
 }
 
-/// Conversa com a API REST de ocorrências.
+/// Camada responsável pelas chamadas REST de ocorrências no Supabase.
 class OcorrenciaService {
   OcorrenciaService({
     http.Client? client,
@@ -34,7 +34,7 @@ class OcorrenciaService {
     'Content-Type': 'application/json',
   };
 
-  /// GET: busca todas as ocorrências, da mais recente para a mais antiga.
+  /// GET: lista as ocorrências da mais recente para a mais antiga.
   Future<List<Ocorrencia>> listar() {
     return _executar(() async {
       final url = _urlBase.replace(
@@ -42,16 +42,11 @@ class OcorrenciaService {
       );
       final resposta = await _client.get(url, headers: _cabecalhos);
       _verificarStatus(resposta, esperado: 200);
-
-      final lista =
-          jsonDecode(utf8.decode(resposta.bodyBytes)) as List<dynamic>;
-      return lista
-          .map((item) => Ocorrencia.fromJson(item as Map<String, dynamic>))
-          .toList();
+      return _lerLista(resposta).map(Ocorrencia.fromJson).toList();
     });
   }
 
-  /// POST: cadastra uma ocorrência e devolve a versão salva (já com id).
+  /// POST: cadastra uma ocorrência e devolve a versão salva, com id.
   Future<Ocorrencia> cadastrar(Ocorrencia ocorrencia) {
     return _executar(() async {
       final resposta = await _client.post(
@@ -60,14 +55,52 @@ class OcorrenciaService {
         body: jsonEncode(ocorrencia.toJson()),
       );
       _verificarStatus(resposta, esperado: 201);
-
-      final lista =
-          jsonDecode(utf8.decode(resposta.bodyBytes)) as List<dynamic>;
-      return Ocorrencia.fromJson(lista.first as Map<String, dynamic>);
+      final lista = _lerLista(resposta);
+      if (lista.isEmpty) {
+        throw const OcorrenciaServiceException(
+          'O servidor não devolveu o registro cadastrado.',
+        );
+      }
+      return Ocorrencia.fromJson(lista.first);
     });
   }
 
-  /// Confere se a API respondeu com o código esperado.
+  /// PATCH: atualiza todos os campos editáveis de uma ocorrência existente.
+  Future<Ocorrencia> atualizar(Ocorrencia ocorrencia) {
+    return _executar(() async {
+      final id = ocorrencia.id;
+      if (id == null) {
+        throw const OcorrenciaServiceException(
+          'Não foi possível editar: o registro não possui identificador.',
+        );
+      }
+
+      final url = _urlBase.replace(
+        queryParameters: {'id': 'eq.$id', 'select': '*'},
+      );
+      final dados = ocorrencia.toJson()..remove('id');
+      final resposta = await _client.patch(
+        url,
+        headers: {..._cabecalhos, 'Prefer': 'return=representation'},
+        body: jsonEncode(dados),
+      );
+      _verificarStatus(resposta, esperado: 200);
+
+      final lista = _lerLista(resposta);
+      if (lista.isEmpty) {
+        throw const OcorrenciaServiceException(
+          'O registro não foi encontrado ou você não tem permissão para editá-lo.',
+        );
+      }
+      return Ocorrencia.fromJson(lista.first);
+    });
+  }
+
+  List<Map<String, dynamic>> _lerLista(http.Response resposta) {
+    final dados = jsonDecode(utf8.decode(resposta.bodyBytes)) as List<dynamic>;
+    return dados.cast<Map<String, dynamic>>();
+  }
+
   void _verificarStatus(http.Response resposta, {required int esperado}) {
     if (resposta.statusCode == esperado) return;
 
@@ -75,7 +108,7 @@ class OcorrenciaService {
       throw OcorrenciaServiceException(
         'Acesso negado pela API (${resposta.statusCode}). '
         'Confira a chave em api_config.dart e as permissões da tabela '
-        'no Supabase.',
+        'no Supabase. Para editar, verifique também a política UPDATE.',
       );
     }
     throw OcorrenciaServiceException(
@@ -83,8 +116,7 @@ class OcorrenciaService {
     );
   }
 
-  /// Executa uma chamada e traduz qualquer falha técnica em uma
-  /// [OcorrenciaServiceException] com mensagem compreensível.
+  /// Converte falhas técnicas em mensagens compreensíveis na interface.
   Future<T> _executar<T>(Future<T> Function() chamada) async {
     if (!ApiConfig.configurada) {
       throw const OcorrenciaServiceException(

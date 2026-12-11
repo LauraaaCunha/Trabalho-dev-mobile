@@ -6,14 +6,20 @@ import '../services/ia_service.dart';
 import '../services/ocorrencia_service.dart';
 import '../widgets/sugestao_ia_card.dart';
 
-/// Formulário para registrar uma nova ocorrência.
-/// Ao salvar com sucesso, fecha a tela devolvendo "true" para a Home.
+/// Formulário usado tanto para criar quanto para editar uma ocorrência.
 class CadastroScreen extends StatefulWidget {
-  const CadastroScreen({super.key, this.service, this.iaService});
+  const CadastroScreen({
+    super.key,
+    this.service,
+    this.iaService,
+    this.ocorrencia,
+  });
 
-  /// Permitem trocar os services (usado nos testes). Se nulos, usa os reais.
   final OcorrenciaService? service;
   final IaService? iaService;
+
+  /// Quando preenchido, o formulário abre em modo de edição.
+  final Ocorrencia? ocorrencia;
 
   @override
   State<CadastroScreen> createState() => _CadastroScreenState();
@@ -29,16 +35,35 @@ class _CadastroScreenState extends State<CadastroScreen> {
   late final IaService _iaService = widget.iaService ?? IaService();
 
   CategoriaOcorrencia? _categoria;
+  StatusOcorrencia _status = StatusOcorrencia.aberta;
   bool _salvando = false;
 
-  // Estado da análise por IA
+  // Estado da análise por IA.
   bool _analisando = false;
   AnaliseIA? _analise;
-  String? _descricaoAnalisada; // texto que foi enviado à IA
+  String? _descricaoAnalisada;
   String? _erroIa;
   bool _sugestaoAplicada = false;
-  Prioridade? _prioridade; // só preenchida quando o usuário aplica a sugestão
+  Prioridade? _prioridade;
   String? _resumo;
+
+  bool get _modoEdicao => widget.ocorrencia != null;
+
+  @override
+  void initState() {
+    super.initState();
+
+    final existente = widget.ocorrencia;
+    if (existente != null) {
+      _descricaoController.text = existente.descricao;
+      _latitudeController.text = existente.latitude?.toString() ?? '';
+      _longitudeController.text = existente.longitude?.toString() ?? '';
+      _categoria = existente.categoria;
+      _status = existente.status;
+      _prioridade = existente.prioridade;
+      _resumo = existente.resumo;
+    }
+  }
 
   @override
   void dispose() {
@@ -67,7 +92,6 @@ class _CadastroScreenState extends State<CadastroScreen> {
   String? _validarLatitude(String? valor) {
     final texto = (valor ?? '').trim();
     if (texto.isEmpty) {
-      // Campo opcional, mas se a longitude foi preenchida, a latitude também deve ser.
       return _longitudeController.text.trim().isEmpty
           ? null
           : 'Informe também a latitude.';
@@ -101,7 +125,6 @@ class _CadastroScreenState extends State<CadastroScreen> {
 
   // ---------- Inteligência artificial ----------
 
-  /// Se o texto mudou depois da análise, a sugestão ficou desatualizada.
   void _descricaoMudou(String _) {
     final desatualizada =
         _analise != null &&
@@ -113,7 +136,6 @@ class _CadastroScreenState extends State<CadastroScreen> {
     });
   }
 
-  /// Zera tudo o que veio da IA. Deve ser chamado dentro de um setState.
   void _limparSugestao() {
     _analise = null;
     _descricaoAnalisada = null;
@@ -148,7 +170,6 @@ class _CadastroScreenState extends State<CadastroScreen> {
     }
   }
 
-  /// O usuário aceitou: copia a sugestão para o formulário.
   void _aplicarSugestao() {
     final analise = _analise;
     if (analise == null) return;
@@ -161,30 +182,32 @@ class _CadastroScreenState extends State<CadastroScreen> {
     });
   }
 
-  /// O usuário descartou (ou desfez): nada da IA vai para o registro.
   void _descartarSugestao() {
     setState(_limparSugestao);
   }
 
-  // ---------- Salvamento ----------
+  // ---------- Confirmação e gravação ----------
 
-  Future<bool?> _confirmarCadastro() {
+  Future<bool?> _confirmarSalvamento() {
+    final titulo = _modoEdicao ? 'Salvar alterações?' : 'Registrar ocorrência?';
+    final conteudo = _modoEdicao
+        ? 'As informações atualizadas ficarão disponíveis para a comunidade.'
+        : 'Ela ficará visível para toda a comunidade. Confira se as informações estão corretas.';
+    final acao = _modoEdicao ? 'Salvar alterações' : 'Confirmar';
+
     return showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Registrar ocorrência?'),
-        content: const Text(
-          'Ela ficará visível para toda a comunidade. '
-          'Confira se as informações estão corretas.',
-        ),
+        title: Text(titulo),
+        content: Text(conteudo),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Revisar'),
+            child: Text(_modoEdicao ? 'Continuar editando' : 'Revisar'),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Confirmar'),
+            child: Text(acao),
           ),
         ],
       ),
@@ -192,30 +215,33 @@ class _CadastroScreenState extends State<CadastroScreen> {
   }
 
   Future<void> _salvar() async {
-    // 1. Valida todos os campos. Se algum falhar, mostra os erros e para.
     if (!_formKey.currentState!.validate()) return;
 
-    // 2. Pede confirmação.
-    final confirmou = await _confirmarCadastro();
+    final confirmou = await _confirmarSalvamento();
     if (confirmou != true || !mounted) return;
 
-    // 3. Monta o objeto. Os campos opcionais vazios viram null.
+    final existente = widget.ocorrencia;
     final ocorrencia = Ocorrencia(
+      id: existente?.id,
       descricao: _descricaoController.text.trim(),
-      categoria: _categoria!, // o validator garante que não é nulo aqui
+      categoria: _categoria!,
       latitude: _lerNumero(_latitudeController.text),
       longitude: _lerNumero(_longitudeController.text),
-      data: DateTime.now(),
+      data: existente?.data ?? DateTime.now(),
+      status: _status,
       prioridade: _prioridade,
       resumo: _resumo,
     );
 
-    // 4. Envia para a API.
     setState(() => _salvando = true);
     try {
-      await _service.cadastrar(ocorrencia);
+      if (_modoEdicao) {
+        await _service.atualizar(ocorrencia);
+      } else {
+        await _service.cadastrar(ocorrencia);
+      }
       if (!mounted) return;
-      Navigator.pop(context, true); // avisa a Home que deu certo
+      Navigator.pop(context, true);
     } on OcorrenciaServiceException catch (e) {
       if (!mounted) return;
       setState(() => _salvando = false);
@@ -224,7 +250,7 @@ class _CadastroScreenState extends State<CadastroScreen> {
         SnackBar(
           backgroundColor: cores.error,
           content: Text(
-            'Não foi possível salvar: ${e.mensagem}',
+            'Não foi possível ${_modoEdicao ? 'atualizar' : 'salvar'}: ${e.mensagem}',
             style: TextStyle(color: cores.onError),
           ),
         ),
@@ -232,21 +258,43 @@ class _CadastroScreenState extends State<CadastroScreen> {
     }
   }
 
-  // ---------- Interface ----------
+  // ---------- Componentes visuais ----------
 
   Widget _construirAvisoErroIa(ColorScheme cores) {
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.only(top: 12),
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(13),
       decoration: BoxDecoration(
         color: cores.errorContainer,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Text(
         'A análise automática não está disponível agora. $_erroIa\n'
-        'Você pode escolher a categoria manualmente e registrar normalmente.',
-        style: TextStyle(color: cores.onErrorContainer),
+        'Você pode escolher a categoria manualmente e continuar.',
+        style: TextStyle(color: cores.onErrorContainer, height: 1.4),
+      ),
+    );
+  }
+
+  Widget _tituloSecao(String titulo, String descricao) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            titulo,
+            style: Theme.of(context).textTheme.titleMedium
+                ?.copyWith(fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            descricao,
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: const Color(0xFF71817D), height: 1.4),
+          ),
+        ],
       ),
     );
   }
@@ -260,137 +308,255 @@ class _CadastroScreenState extends State<CadastroScreen> {
         _validarDescricao(_descricaoController.text) == null;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Registrar ocorrência')),
+      appBar: AppBar(
+        title: Text(_modoEdicao ? 'Editar ocorrência' : 'Nova ocorrência'),
+      ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 36),
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 600),
+            constraints: const BoxConstraints(maxWidth: 640),
             child: Form(
               key: _formKey,
               autovalidateMode: AutovalidateMode.onUserInteraction,
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  TextFormField(
-                    controller: _descricaoController,
-                    enabled: !_salvando && !_analisando,
-                    maxLines: 4,
-                    maxLength: 500,
-                    textCapitalization: TextCapitalization.sentences,
-                    onChanged: _descricaoMudou,
-                    decoration: const InputDecoration(
-                      labelText: 'Descrição',
-                      hintText: 'O que está acontecendo? Onde?',
-                      border: OutlineInputBorder(),
+                  Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF176B65),
+                      borderRadius: BorderRadius.circular(22),
                     ),
-                    validator: _validarDescricao,
-                  ),
-                  const SizedBox(height: 8),
-                  OutlinedButton.icon(
-                    onPressed: podeAnalisar ? _analisarComIa : null,
-                    icon: _analisando
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.auto_awesome),
-                    label: Text(
-                      _analisando ? 'Analisando...' : 'Analisar com IA',
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(
+                          Icons.campaign_outlined,
+                          color: Colors.white70,
+                          size: 25,
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          _modoEdicao
+                              ? 'Mantenha a comunidade informada.'
+                              : 'Compartilhe o que está acontecendo.',
+                          style: tema.textTheme.titleLarge?.copyWith(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 5),
+                        Text(
+                          _modoEdicao
+                              ? 'Revise os dados e salve as informações atualizadas.'
+                              : 'Descreva o risco com clareza. Evite informar dados pessoais.',
+                          style: tema.textTheme.bodyMedium?.copyWith(
+                            color: Colors.white.withValues(alpha: 0.86),
+                            height: 1.4,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Opcional. A IA só sugere: você revisa e decide antes de '
-                    'registrar. Não inclua dados pessoais na descrição.',
-                    style: tema.textTheme.bodySmall,
-                  ),
-                  if (_erroIa != null) _construirAvisoErroIa(tema.colorScheme),
-                  if (_analise != null)
-                    SugestaoIaCard(
-                      analise: _analise!,
-                      aplicada: _sugestaoAplicada,
-                      onAplicar: _aplicarSugestao,
-                      onDescartar: _descartarSugestao,
-                    ),
                   const SizedBox(height: 16),
-                  DropdownButtonFormField<CategoriaOcorrencia>(
-                    // A key muda junto com o valor: assim o campo "enxerga"
-                    // quando a categoria é alterada pela sugestão da IA.
-                    key: ValueKey(_categoria),
-                    initialValue: _categoria,
-                    decoration: const InputDecoration(
-                      labelText: 'Categoria',
-                      border: OutlineInputBorder(),
+                  _CartaoFormulario(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _tituloSecao(
+                          'Descrição',
+                          'Explique o que aconteceu e, se possível, indique o local.',
+                        ),
+                        TextFormField(
+                          controller: _descricaoController,
+                          enabled: !_salvando && !_analisando,
+                          maxLines: 4,
+                          maxLength: 500,
+                          textCapitalization: TextCapitalization.sentences,
+                          onChanged: _descricaoMudou,
+                          decoration: const InputDecoration(
+                            hintText: 'Ex.: rua alagada perto da escola...',
+                            alignLabelWithHint: true,
+                          ),
+                          validator: _validarDescricao,
+                        ),
+                        const SizedBox(height: 8),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: OutlinedButton.icon(
+                            onPressed: podeAnalisar ? _analisarComIa : null,
+                            icon: _analisando
+                                ? const SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Icon(Icons.auto_awesome_outlined),
+                            label: Text(
+                              _analisando ? 'Analisando...' : 'Analisar com IA',
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 5),
+                        Text(
+                          'Opcional. A IA apenas sugere uma classificação; você revisa e decide se aplica.',
+                          style: tema.textTheme.bodySmall?.copyWith(
+                            color: const Color(0xFF71817D),
+                            height: 1.4,
+                          ),
+                        ),
+                        if (_erroIa != null)
+                          _construirAvisoErroIa(tema.colorScheme),
+                        if (_analise != null)
+                          SugestaoIaCard(
+                            analise: _analise!,
+                            aplicada: _sugestaoAplicada,
+                            onAplicar: _aplicarSugestao,
+                            onDescartar: _descartarSugestao,
+                          ),
+                      ],
                     ),
-                    items: CategoriaOcorrencia.values
-                        .map(
-                          (c) =>
-                              DropdownMenuItem(value: c, child: Text(c.rotulo)),
-                        )
-                        .toList(),
-                    onChanged: _salvando
-                        ? null
-                        : (valor) => setState(() => _categoria = valor),
-                    validator: _validarCategoria,
                   ),
-                  const SizedBox(height: 24),
-                  Text(
-                    'Localização (opcional)',
-                    style: tema.textTheme.titleSmall,
-                  ),
-                  const SizedBox(height: 4),
-                  const Text('Se souber, informe as coordenadas do local.'),
-                  const SizedBox(height: 12),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: TextFormField(
-                          controller: _latitudeController,
-                          enabled: !_salvando,
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
-                            signed: true,
-                          ),
-                          decoration: const InputDecoration(
-                            labelText: 'Latitude',
-                            border: OutlineInputBorder(),
-                          ),
-                          validator: _validarLatitude,
+                  const SizedBox(height: 14),
+                  _CartaoFormulario(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _tituloSecao(
+                          'Classificação',
+                          'Selecione o tipo de ocorrência.',
                         ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: TextFormField(
-                          controller: _longitudeController,
-                          enabled: !_salvando,
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
-                            signed: true,
-                          ),
+                        DropdownButtonFormField<CategoriaOcorrencia>(
+                          key: ValueKey(_categoria),
+                          initialValue: _categoria,
                           decoration: const InputDecoration(
-                            labelText: 'Longitude',
-                            border: OutlineInputBorder(),
+                            labelText: 'Categoria',
                           ),
-                          validator: _validarLongitude,
+                          items: CategoriaOcorrencia.values
+                              .map(
+                                (categoria) => DropdownMenuItem(
+                                  value: categoria,
+                                  child: Text(categoria.rotulo),
+                                ),
+                              )
+                              .toList(),
+                          onChanged: _salvando || _analisando
+                              ? null
+                              : (valor) => setState(() => _categoria = valor),
+                          validator: _validarCategoria,
                         ),
-                      ),
-                    ],
+                        if (_modoEdicao) ...[
+                          const SizedBox(height: 16),
+                          DropdownButtonFormField<StatusOcorrencia>(
+                            key: ValueKey(_status),
+                            initialValue: _status,
+                            decoration: const InputDecoration(
+                              labelText: 'Situação do registro',
+                            ),
+                            items: StatusOcorrencia.values
+                                .map(
+                                  (status) => DropdownMenuItem(
+                                    value: status,
+                                    child: Text(status.rotulo),
+                                  ),
+                                )
+                                .toList(),
+                            onChanged: _salvando
+                                ? null
+                                : (valor) {
+                                    if (valor != null) {
+                                      setState(() => _status = valor);
+                                    }
+                                  },
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 14),
+                  _CartaoFormulario(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _tituloSecao(
+                          'Localização',
+                          'Opcional. Informe as coordenadas se souber onde ocorreu.',
+                        ),
+                        LayoutBuilder(
+                          builder: (context, constraints) {
+                            final latitude = TextFormField(
+                              controller: _latitudeController,
+                              enabled: !_salvando,
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                    decimal: true,
+                                    signed: true,
+                                  ),
+                              decoration: const InputDecoration(
+                                labelText: 'Latitude',
+                                hintText: '-30.0346',
+                              ),
+                              validator: _validarLatitude,
+                            );
+                            final longitude = TextFormField(
+                              controller: _longitudeController,
+                              enabled: !_salvando,
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                    decimal: true,
+                                    signed: true,
+                                  ),
+                              decoration: const InputDecoration(
+                                labelText: 'Longitude',
+                                hintText: '-51.2177',
+                              ),
+                              validator: _validarLongitude,
+                            );
+
+                            if (constraints.maxWidth < 420) {
+                              return Column(
+                                children: [
+                                  latitude,
+                                  const SizedBox(height: 12),
+                                  longitude,
+                                ],
+                              );
+                            }
+                            return Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(child: latitude),
+                                const SizedBox(width: 12),
+                                Expanded(child: longitude),
+                              ],
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 20),
                   FilledButton.icon(
-                    onPressed: _salvando ? null : _salvar,
+                    onPressed: _salvando || _analisando ? null : _salvar,
                     icon: _salvando
                         ? const SizedBox(
                             width: 18,
                             height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
                           )
                         : const Icon(Icons.save),
                     label: Text(
-                      _salvando ? 'Salvando...' : 'Registrar ocorrência',
+                      _salvando
+                          ? (_modoEdicao ? 'Atualizando...' : 'Salvando...')
+                          : (_modoEdicao
+                                ? 'Salvar alterações'
+                                : 'Registrar ocorrência'),
                     ),
                   ),
                 ],
@@ -399,6 +565,25 @@ class _CadastroScreenState extends State<CadastroScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _CartaoFormulario extends StatelessWidget {
+  const _CartaoFormulario({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFE2EAE7)),
+      ),
+      child: child,
     );
   }
 }

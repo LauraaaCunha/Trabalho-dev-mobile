@@ -16,14 +16,13 @@ class IaServiceException implements Exception {
   String toString() => mensagem;
 }
 
-/// Pede à função do Supabase uma sugestão de classificação para a descrição.
-/// A chave da IA fica só no servidor: aqui usamos apenas a publishable key.
+/// Pede à função do Supabase uma sugestão de classificação.
+/// A chave da IA fica somente no servidor.
 class IaService {
   IaService({
     http.Client? client,
-    Duration tempoLimite = const Duration(seconds: 25),
-  }) : _client = client ?? http.Client(),
-       _tempoLimite = tempoLimite;
+    this._tempoLimite = const Duration(seconds: 25),
+  }) : _client = client ?? http.Client();
 
   final http.Client _client;
   final Duration _tempoLimite;
@@ -57,6 +56,7 @@ class IaService {
 
       final dados =
           jsonDecode(utf8.decode(resposta.bodyBytes)) as Map<String, dynamic>;
+
       return AnaliseIA.fromJson(dados);
     } on IaServiceException {
       rethrow;
