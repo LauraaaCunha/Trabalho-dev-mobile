@@ -6,6 +6,10 @@ import '../services/ia_service.dart';
 import '../services/ocorrencia_service.dart';
 import '../widgets/sugestao_ia_card.dart';
 
+import 'dart:async';
+
+import 'package:geolocator/geolocator.dart';
+
 /// Formulário usado tanto para criar quanto para editar uma ocorrência.
 class CadastroScreen extends StatefulWidget {
   const CadastroScreen({
@@ -48,6 +52,67 @@ class _CadastroScreenState extends State<CadastroScreen> {
   String? _resumo;
 
   bool get _modoEdicao => widget.ocorrencia != null;
+
+  bool _obtendoLocalizacao = false;
+
+  Future<void> _obterLocalizacaoAtual() async {
+    setState(() => _obtendoLocalizacao = true);
+
+    try {
+      bool servicoAtivo = await Geolocator.isLocationServiceEnabled();
+
+      if (!servicoAtivo) {
+        throw Exception('Ative a localização do dispositivo.');
+      }
+
+      LocationPermission permissao = await Geolocator.checkPermission();
+
+      if (permissao == LocationPermission.denied) {
+        permissao = await Geolocator.requestPermission();
+      }
+
+      if (permissao == LocationPermission.denied ||
+          permissao == LocationPermission.deniedForever) {
+        throw Exception('Permissão de localização não concedida.');
+      }
+
+      final posicao = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 20),
+        ),
+      );
+
+      if (!mounted) return;
+
+      setState(() {
+        _latitudeController.text = posicao.latitude.toStringAsFixed(6);
+
+        _longitudeController.text = posicao.longitude.toStringAsFixed(6);
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Localização preenchida com sucesso!')),
+      );
+    } on TimeoutException {
+      _mostrarErroLocalizacao('Não foi possível obter a localização a tempo.');
+    } catch (e) {
+      _mostrarErroLocalizacao(e.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) {
+        setState(() => _obtendoLocalizacao = false);
+      }
+    }
+  }
+
+  void _mostrarErroLocalizacao(String mensagem) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(mensagem),
+        backgroundColor: Theme.of(context).colorScheme.error,
+      ),
+    );
+  }
 
   @override
   void initState() {
@@ -485,6 +550,28 @@ class _CadastroScreenState extends State<CadastroScreen> {
                           'Localização',
                           'Opcional. Informe as coordenadas se souber onde ocorreu.',
                         ),
+
+                        OutlinedButton.icon(
+                          onPressed: _salvando || _obtendoLocalizacao
+                              ? null
+                              : _obterLocalizacaoAtual,
+                          icon: _obtendoLocalizacao
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Icon(Icons.my_location),
+                          label: Text(
+                            _obtendoLocalizacao
+                                ? 'Obtendo localização...'
+                                : 'Usar minha localização atual',
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+
                         LayoutBuilder(
                           builder: (context, constraints) {
                             final latitude = TextFormField(
