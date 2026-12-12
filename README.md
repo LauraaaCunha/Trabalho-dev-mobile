@@ -354,18 +354,28 @@ O diagrama abaixo apresenta as principais telas da aplicação e os caminhos de 
 
 **Arquivo:** `docs/fluxo-telas.png`
 
-<!-- Inserir o diagrama após sua criação. -->
-
 ![Fluxo de telas do Alerta Bairro](docs/fluxo-telas.png)
 
 ## 14. Demonstração em vídeo
 
 O vídeo de demonstração apresenta o funcionamento da aplicação, incluindo a navegação entre telas, o cadastro e a edição de ocorrências, a integração com a API, a validação de dados, a geolocalização e o recurso adicional de inteligência artificial.
 
-**Vídeo:** [INSERIR LINK DO VÍDEO NO YOUTUBE – NÃO LISTADO]
-
-
+**Vídeo:** https://youtu.be/u5uFlPltj4U?si=qzxQFI6XwT506cPx
 
 O código-fonte completo, os arquivos de configuração, os modelos, os serviços, as telas, os componentes reutilizáveis e os testes estão disponíveis no GitHub:
 
 [https://github.com/LauraaaCunha/Trabalho-dev-mobile](https://github.com/LauraaaCunha/Trabalho-dev-mobile)
+
+## 14. Validação e tratamento de erros
+
+O aplicativo também possui validações para evitar registros incompletos ou inconsistentes.
+Por exemplo, a descrição é obrigatória e precisa ter pelo menos dez caracteres. A categoria também é obrigatória.
+As coordenadas precisam respeitar os limites geográficos válidos, e latitude e longitude devem ser informadas juntas ou permanecer ambas vazias.
+Antes de cadastrar ou atualizar um registro, o aplicativo solicita uma confirmação ao usuário.
+Também foram implementados tratamentos para problemas de conexão, demora na resposta do servidor, falta de permissões e respostas inesperadas da API. Nesses casos, são apresentadas mensagens compreensíveis, em vez de simplesmente interromper a aplicação.
+
+<img width="746" height="870" alt="gif tratamento de erros (1)" src="https://github.com/user-attachments/assets/68f215fa-4193-49b3-8ca2-a7053222c22c" />
+
+
+
+
