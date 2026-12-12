@@ -305,12 +305,14 @@ A funcionalidade permite enviar a descrição de uma ocorrência para análise t
 
 O fluxo de utilização é:
 
-1. O usuário informa a descrição da ocorrência.
-2. Solicita a análise por inteligência artificial.
-3. O aplicativo envia o texto para a função `analisar-ocorrencia`, disponibilizada no Supabase.
-4. O serviço retorna as sugestões em formato JSON.
-5. O aplicativo converte a resposta em um objeto `AnaliseIA`.
-6. O usuário pode revisar, aplicar ou descartar as sugestões.
+Acesse o projeto no Supabase.
+Entre em Edge Functions e crie uma função chamada analisar-ocorrencia.
+Copie o conteúdo do arquivo index.ts para o editor.
+Configure a variável secreta GEMINI_API_KEY.
+Publique a função.
+
+A chave da API Gemini permanece armazenada nos secrets do Supabase, não sendo disponibilizada no aplicativo Flutter.
+Observação: o código mantido no GitHub é a versão de referência para consulta e manutenção. Alterações feitas diretamente no painel do Supabase precisam ser atualizadas manualmente no repositório.
 
 A IA atua como ferramenta de apoio ao preenchimento. A classificação não é considerada definitiva, e a decisão de aplicar as sugestões permanece com o usuário.
 
@@ -375,6 +377,13 @@ Antes de cadastrar ou atualizar um registro, o aplicativo solicita uma confirma�
 Também foram implementados tratamentos para problemas de conexão, demora na resposta do servidor, falta de permissões e respostas inesperadas da API. Nesses casos, são apresentadas mensagens compreensíveis, em vez de simplesmente interromper a aplicação.
 
 <img width="746" height="870" alt="gif tratamento de erros (1)" src="https://github.com/user-attachments/assets/68f215fa-4193-49b3-8ca2-a7053222c22c" />
+
+
+
+
+
+
+
 
 
 
